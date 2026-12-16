@@ -4,7 +4,50 @@ const translations={ru:{menu:'Меню',about:'О нас',contacts:'Контак
 const categoryKeys=['all','doner','pizza','burgers','chicken','snacks'];
 function t(k){return translations[state.lang][k]||k}function productName(p){return state.lang==='kz'?(p.name_kz||p.name_ru):p.name_ru}function productDesc(p){return state.lang==='kz'?(p.description_kz||p.description_ru):p.description_ru}
 function renderCategories(){ $('#categoryTabs').innerHTML=categoryKeys.map(c=>`<button class="category-tab ${state.category===c?'active':''}" data-category="${c}">${t(c)}</button>`).join('');document.querySelectorAll('[data-category]').forEach(b=>b.onclick=()=>{state.category=b.dataset.category;renderCategories();renderProducts()}) }
-function renderProducts(){const list=state.products.filter(p=>state.category==='all'||p.category===state.category);$('#productGrid').innerHTML=list.length?list.map(p=>`<article class="product-card"><div class="product-art">${p.image&&p.image.startsWith('/uploads/')?`<img src="${p.image}" alt="${productName(p)}" style="width:100%;height:100%;object-fit:cover">`:`<span class="product-emoji">${p.image||'🍽️'}</span>`}<span class="product-tag">SHISH LAVASH</span></div><div class="product-info"><h3>${productName(p)}</h3><p>${productDesc(p)||'Shish Lavash'}</p><div class="product-bottom"><span class="price">${money(p.price)}</span><button class="add-btn" data-add="${p.id}" aria-label="${t('add')}">+</button></div></div></article>`).join(''):`<div class="empty">${t('emptyCart')}</div>`;document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addToCart(Number(b.dataset.add)))}
+
+function renderProducts() {
+  const list = state.products.filter(
+    p => state.category === 'all' || p.category === state.category
+  );
+
+  $('#productGrid').innerHTML = list.length
+    ? list.map(p => {
+        const image = p.image || '';
+        const isPhoto =
+          image.startsWith('/uploads/') ||
+          image.startsWith('https://') ||
+          image.startsWith('http://');
+
+        return `
+          <article class="product-card">
+            <div class="product-art">
+              ${isPhoto
+                ? `<img src="${image}" alt="${productName(p)}"
+                    loading="lazy"
+                    style="width:100%;height:100%;object-fit:cover">`
+                : `<span class="product-emoji">${image || '🍽️'}</span>`
+              }
+              <span class="product-tag">SHISH LAVASH</span>
+            </div>
+            <div class="product-info">
+              <h3>${productName(p)}</h3>
+              <p>${productDesc(p) || 'Shish Lavash'}</p>
+              <div class="product-bottom">
+                <span class="price">${money(p.price)}</span>
+                <button class="add-btn" data-add="${p.id}"
+                  aria-label="${t('add')}">+</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('')
+    : `<div class="empty">${t('emptyCart')}</div>`;
+
+  document.querySelectorAll('[data-add]').forEach(b => {
+    b.onclick = () => addToCart(Number(b.dataset.add));
+  });
+}
+
 function addToCart(id){state.cart[id]=(state.cart[id]||0)+1;renderCart();$('#cartCount').textContent=Object.values(state.cart).reduce((a,b)=>a+b,0);const b=document.querySelector(`[data-add="${id}"]`);if(b){b.textContent='✓';setTimeout(()=>b.textContent='+',700)}}
 function changeQty(id,delta){state.cart[id]=(state.cart[id]||0)+delta;if(state.cart[id]<=0)delete state.cart[id];renderCart();$('#cartCount').textContent=Object.values(state.cart).reduce((a,b)=>a+b,0)}
 function cartData(){return Object.entries(state.cart).map(([id,quantity])=>({product:state.products.find(p=>p.id===Number(id)),quantity})).filter(x=>x.product)}
